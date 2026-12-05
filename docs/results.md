@@ -23,7 +23,7 @@ All numbers come from `python main.py all` with [config/default.toml](../config/
 - **Player pools (Louvain):** a core of 8 players around Pluribus, plus two smaller groups ({Budd, Gogo, Hattori, ORen} and {MrBlonde, MrWhite}) who mostly sat with each other. On a real site, pools like these show where a seating change would actually move people.
 - **Why the held-out test finds nothing:** Pluribus sits at every table, so table fairness only varies between 32 and 54. And each session is only about 100 hands, where luck dominates. The bot experiment exists to answer this question with enough data.
 
-Charts: `dataset_coplay_network.png`, `dataset_money_flow.png`, `dataset_rank_shift.png`, `dataset_fairness_examples.png`.
+Charts: `dataset_coplay_network_lapis.png`, `dataset_money_flow_lapis.png`, `dataset_rank_shift_lapis.png`, `dataset_fairness_examples_lapis.png`.
 
 ## Bot experiment: random vs fairness-based seating
 
@@ -55,4 +55,4 @@ Charts: `dataset_coplay_network.png`, `dataset_money_flow.png`, `dataset_rank_sh
 - **The site trades shark profit for fish retention.** Sharks' edge falls from +213 to +52 bb/100. That is the game-theory cost in section 7 of the methodology.
 - **The ratings are overconfident.** Under PageRank seating, the site *thinks* its tables score 81 on average, but true fairness is 68. Mis-rated players get sorted into the wrong table. That gap is the room left for better ratings.
 
-Charts: `experiment_tier_shift.png`, `experiment_fairness_strip.png`, `experiment_rating_accuracy.png`.
+Charts: `experiment_tier_shift_lapis.png`, `experiment_fairness_strip_lapis.png`, `experiment_rating_accuracy_lapis.png`.

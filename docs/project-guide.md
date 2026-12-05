@@ -53,9 +53,9 @@ All code lives under `src/fairpoker/`, one folder per job; every setting lives i
 | `tests/unit/` | 12 tests: evaluator vs pokerkit, chip conservation, graphs, fairness, seating, tiers |
 | `docs/methodology.md`, `docs/results.md` | Written explanation of the method and every result |
 | `docs/project-guide.md` | This guide |
-| `docs/figures/` | Copies of the 7 slide charts, so they show on GitHub |
+| `docs/figures/` | Copies of the 7 slide charts in both panel colours (lapis, emerald), so they show on GitHub |
 | `var/reports/` (generated) | `dataset_players.csv`, `dataset_sessions.csv`, `dataset_summary.json`, `experiment_*.csv`, `experiment_summary.json` |
-| `var/figures/` (generated) | The 7 PNG charts, rebuilt on every run |
+| `var/figures/` (generated) | The 7 PNG charts in both panel colours, rebuilt on every run |
 
 ## Slide map
 
@@ -68,10 +68,10 @@ The deck has 16 slides in 5 sections; only slide 1 has placeholders, and every n
 | 3 | Our answer | One-line solution | — | — |
 | 4 | Approach | 5 pipeline steps | — | — |
 | 5 | Data | 10,000 hands, 14 players, 92 sessions, 65 of 91 pairs | `dataset_summary.json` | — |
-| 6 | Two graphs | Co-play and money-flow charts | `dataset_coplay_network.png`, `dataset_money_flow.png` | — |
+| 6 | Two graphs | Co-play and money-flow charts | `dataset_coplay_network_lapis.png`, `dataset_money_flow_lapis.png` | — |
 | 7 | PageRank vs win rate | Slope chart of rank shifts; 0.34 vs 0.02 stability; Pluribus | `dataset_players.csv`, `dataset_summary.json` | — |
 | 8 | Tiers and pools | Shark / regular / fish lists, Louvain pools, Gogo exposure | `dataset_players.csv`, `dataset_summary.json` | — |
-| 9 | Fairness Score | Formula; least fair vs fairest real table on a skill axis | `dataset_sessions.csv`, `dataset_fairness_examples.png` | — |
+| 9 | Fairness Score | Formula; least fair vs fairest real table on a skill axis | `dataset_sessions.csv`, `dataset_fairness_examples_lapis.png` | — |
 | 10 | Game theory | Who wants what; two levers | — | — |
 | 11 | Evaluation setup | Bot traits, 4-step protocol | `config/default.toml` | — |
 | 12 | Result: 85% | Headline number | `experiment_summary.json` | — |
@@ -86,9 +86,9 @@ The deck has 16 slides in 5 sections; only slide 1 has placeholders, and every n
 
 On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0.34 vs 0.02), but the dataset is too small to prove that seating helps. It holds 14 players across 92 sessions, and Pluribus plays every hand. Only 65 of the 91 possible player pairs ever shared a table.
 
-![Co-play network of the 14 players](figures/dataset_coplay_network.png)
+![Co-play network of the 14 players](figures/dataset_coplay_network_lapis.png)
 
-![Largest net money flows, loser to winner](figures/dataset_money_flow.png)
+![Largest net money flows, loser to winner](figures/dataset_money_flow_lapis.png)
 
 **Player ratings** (sorted by PageRank skill; skill is a z-score, so 0 = average):
 
@@ -109,7 +109,7 @@ On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0
 | MrBlonde | 2,560 | −10.2 | −1.23 | fish | 8 | Group B |
 | Gogo | 488 | −57.2 | −2.05 | fish | 5 | Group A |
 
-![Rank by raw win rate against rank by PageRank skill](figures/dataset_rank_shift.png)
+![Rank by raw win rate against rank by PageRank skill](figures/dataset_rank_shift_lapis.png)
 
 **What the analysis shows:**
 
@@ -119,7 +119,7 @@ On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0
 - **Pools (Louvain on the co-play graph):** a core of 8 around Pluribus, Group A = {Budd, Gogo, Hattori, ORen}, Group B = {MrBlonde, MrWhite}. These are the players who mostly sat together.
 - **Table fairness on real tables ranges from 31.7 to 54.4** (mean 43.7; figure below). The least fair lineup was Bill, Budd, Eddie, Gogo, MrWhite, Pluribus; the fairest was Bill, Eddie, MrBlue, MrBrown, MrPink, Pluribus.
 
-    ![The least fair and the fairest real table on one skill axis](figures/dataset_fairness_examples.png)
+    ![The least fair and the fairest real table on one skill axis](figures/dataset_fairness_examples_lapis.png)
 - **Held-out test, no detectable link:** we rated players without each session, scored that session's table, and checked whether lower fairness predicted a bigger loss for its weakest player. Spearman −0.08, p = 0.42. With Pluribus at every table and about 109 hands per session, the data cannot answer this; the bot experiment does.
 
 Source files: `var/reports/dataset_players.csv`, `dataset_sessions.csv`, `dataset_summary.json`.
@@ -128,7 +128,7 @@ Source files: `var/reports/dataset_players.csv`, `dataset_sessions.csv`, `datase
 
 Seating by Fairness Score cut the weakest bots' losses by 85%, from −311 to −46 bb/100, without ever seeing true skill. Seating by true skill (the oracle) reaches 94%; the penalty alone only 16%.
 
-![Each tier's win rate moving from random to PageRank seating](figures/experiment_tier_shift.png)
+![Each tier's win rate moving from random to PageRank seating](figures/experiment_tier_shift_lapis.png)
 
 | Policy | Sharks (bb/100) | Regulars (bb/100) | Fish (bb/100) | Fish loss cut |
 | --- | --- | --- | --- | --- |
@@ -144,9 +144,9 @@ Seating by Fairness Score cut the weakest bots' losses by 85%, from −311 to �
 - **The penalty barely helps fish:** a 25% levy on unfair tables returns too little of each pot.
 - **Tables get fairer:** mean true Fairness Score is 41 under random seating, 68 under PageRank seating and 84 under the oracle. The site believes its tables score 81, so some players are mis-rated.
 
-![Every table's Fairness Score under each seating policy](figures/experiment_fairness_strip.png)
+![Every table's Fairness Score under each seating policy](figures/experiment_fairness_strip_lapis.png)
 
-![Rating accuracy against hands played](figures/experiment_rating_accuracy.png)
+![Rating accuracy against hands played](figures/experiment_rating_accuracy_lapis.png)
 
 Below about 1,000 hands per bot, raw win rate ranks bots better; after that, PageRank leads (0.88 vs 0.83 at 3,600 hands). Source files: `var/reports/experiment_summary.json`, `experiment_tier_results.csv`, `experiment_tables.csv`, `experiment_rating_accuracy.csv`.
 
