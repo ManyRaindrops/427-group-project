@@ -36,6 +36,8 @@ class PolicySpec:
 
 
 POLICIES = (PolicySpec("random", seat_randomly, "estimated"), PolicySpec("fairness (PageRank)", seat_by_skill, "estimated"), PolicySpec("fairness (oracle)", seat_by_skill, "true"))
+# The part each arm plays when results are compared: today's default, our method, the ideal, and the penalty variant.
+POLICY_ROLES = {"baseline": POLICIES[0].name, "method": POLICIES[1].name, "oracle": POLICIES[2].name, "penalty": PENALTY_ARM}
 
 
 @dataclass(frozen=True, slots=True)

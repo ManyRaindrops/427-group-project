@@ -3,11 +3,13 @@ import json
 
 from fairpoker.config import OutputPaths
 from fairpoker.pipelines.dataset_analysis import DatasetAnalysis
-from fairpoker.pipelines.seating_experiment import POLICIES, PENALTY_ARM, ExperimentResult, summarize_tier_results
+from fairpoker.pipelines.seating_experiment import POLICY_ROLES, ExperimentResult, summarize_tier_results
 from fairpoker.reporting import figures
 
 MONEY_FLOW_EDGES_SHOWN = 25  # the Pluribus flow graph has 65 edges; the top 25 stay readable on a slide
 TIER_ORDER = ["shark", "regular", "fish"]
+HIGHLIGHT_PLAYER = "Pluribus"  # the AI in every Pluribus hand: the clearest case of win rate hiding skill
+STRIP_JITTER_SEED = 0  # fixed so the dot strips redraw identically
 
 
 def write_dataset_report(analysis: DatasetAnalysis, paths: OutputPaths) -> dict:
@@ -18,7 +20,8 @@ def write_dataset_report(analysis: DatasetAnalysis, paths: OutputPaths) -> dict:
     (reports / "dataset_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     figures.plot_coplay_network(analysis.coplay, analysis.players, figs / "dataset_coplay_network.png")
     figures.plot_money_flow(analysis.money, analysis.players, figs / "dataset_money_flow.png", MONEY_FLOW_EDGES_SHOWN)
-    figures.plot_skill_vs_winrate(analysis.players, figs / "dataset_skill_vs_winrate.png")
+    figures.plot_rank_shift(analysis.players, figs / "dataset_rank_shift.png", HIGHLIGHT_PLAYER)
+    figures.plot_fairness_examples(analysis.players, analysis.sessions, figs / "dataset_fairness_examples.png")
     return summary
 
 
@@ -30,7 +33,6 @@ def write_experiment_report(result: ExperimentResult, paths: OutputPaths) -> dic
     result.rating_accuracy.to_csv(reports / "experiment_rating_accuracy.csv", index=False)
     result.population.to_csv(reports / "experiment_population.csv", index=False)
 
-    policy_names = [spec.name for spec in POLICIES]
     fish = tiers[tiers["tier"] == "fish"].set_index("policy")["bb_per_100"]
     fairness = result.tables.groupby("policy")["fairness_true"].mean()
     summary = {
@@ -44,8 +46,8 @@ def write_experiment_report(result: ExperimentResult, paths: OutputPaths) -> dic
     (reports / "experiment_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
     figures.plot_rating_accuracy(result.rating_accuracy, figs / "experiment_rating_accuracy.png")
-    figures.plot_tier_results(tiers, policy_names + [PENALTY_ARM], TIER_ORDER, figs / "experiment_tier_results.png")
-    figures.plot_table_fairness(result.tables, policy_names, figs / "experiment_table_fairness.png")
+    figures.plot_tier_shift(tiers, TIER_ORDER, POLICY_ROLES, figs / "experiment_tier_shift.png")
+    figures.plot_fairness_strip(result.tables, POLICY_ROLES, figs / "experiment_fairness_strip.png", STRIP_JITTER_SEED)
     return summary
 
 

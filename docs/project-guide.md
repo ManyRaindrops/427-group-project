@@ -53,9 +53,9 @@ All code lives under `src/fairpoker/`, one folder per job; every setting lives i
 | `tests/unit/` | 12 tests: evaluator vs pokerkit, chip conservation, graphs, fairness, seating, tiers |
 | `docs/methodology.md`, `docs/results.md` | Written explanation of the method and every result |
 | `docs/project-guide.md` | This guide |
-| `docs/figures/` | Copies of the 6 slide charts, so they show on GitHub |
+| `docs/figures/` | Copies of the 7 slide charts, so they show on GitHub |
 | `var/reports/` (generated) | `dataset_players.csv`, `dataset_sessions.csv`, `dataset_summary.json`, `experiment_*.csv`, `experiment_summary.json` |
-| `var/figures/` (generated) | The 6 PNG charts, rebuilt on every run |
+| `var/figures/` (generated) | The 7 PNG charts, rebuilt on every run |
 
 ## Slide map
 
@@ -69,14 +69,14 @@ The deck has 16 slides in 5 sections; only slide 1 has placeholders, and every n
 | 4 | Approach | 5 pipeline steps | — | — |
 | 5 | Data | 10,000 hands, 14 players, 92 sessions, 65 of 91 pairs | `dataset_summary.json` | — |
 | 6 | Two graphs | Co-play and money-flow charts | `dataset_coplay_network.png`, `dataset_money_flow.png` | — |
-| 7 | PageRank vs win rate | Scatter; 0.34 vs 0.02 stability; Pluribus | `dataset_players.csv`, `dataset_summary.json` | — |
+| 7 | PageRank vs win rate | Slope chart of rank shifts; 0.34 vs 0.02 stability; Pluribus | `dataset_players.csv`, `dataset_summary.json` | — |
 | 8 | Tiers and pools | Shark / regular / fish lists, Louvain pools, Gogo exposure | `dataset_players.csv`, `dataset_summary.json` | — |
-| 9 | Fairness Score | Formula; 100, ≈37, 32–54 | `dataset_sessions.csv` | — |
+| 9 | Fairness Score | Formula; least fair vs fairest real table on a skill axis | `dataset_sessions.csv`, `dataset_fairness_examples.png` | — |
 | 10 | Game theory | Who wants what; two levers | — | — |
 | 11 | Evaluation setup | Bot traits, 4-step protocol | `config/default.toml` | — |
 | 12 | Result: 85% | Headline number | `experiment_summary.json` | — |
-| 13 | Win rate by tier | Grouped bar chart + 3 callouts | `experiment_tier_results.csv` | — |
-| 14 | Tables and ratings | Fairness box plot + accuracy curve | `experiment_tables.csv`, `experiment_rating_accuracy.csv` | — |
+| 13 | Win rate by tier | Arrow chart (random → PageRank seating) + 3 callouts | `experiment_tier_results.csv` | — |
+| 14 | Tables and ratings | Fairness dot strips + accuracy curve with crossover | `experiment_tables.csv`, `experiment_rating_accuracy.csv` | — |
 | 15 | Limits and next steps | 4 limits, 4 next steps | `dataset_summary.json` (p = 0.42) | Add your own next steps if you like |
 | 16 | Takeaway | Three-step recipe, repo link | — | — |
 
@@ -109,7 +109,7 @@ On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0
 | MrBlonde | 2,560 | −10.2 | −1.23 | fish | 8 | Group B |
 | Gogo | 488 | −57.2 | −2.05 | fish | 5 | Group A |
 
-![PageRank skill against raw win rate](figures/dataset_skill_vs_winrate.png)
+![Rank by raw win rate against rank by PageRank skill](figures/dataset_rank_shift.png)
 
 **What the analysis shows:**
 
@@ -117,7 +117,9 @@ On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0
 - **PageRank credits who you beat.** Pluribus finished at −7.1 bb/100, below 8 of the 13 humans, yet PageRank rates it above average because it won money from strong players. The original study used variance reduction and found Pluribus beat the pros.
 - **Centrality tells you how far to trust a rating.** Gogo's −57 bb/100 comes from only 488 hands against 5 opponents, so that rating is the least reliable. Bill and Pluribus faced all 13 others.
 - **Pools (Louvain on the co-play graph):** a core of 8 around Pluribus, Group A = {Budd, Gogo, Hattori, ORen}, Group B = {MrBlonde, MrWhite}. These are the players who mostly sat together.
-- **Table fairness on real tables ranges from 31.7 to 54.4** (mean 43.7). The least fair lineup was Bill, Budd, Eddie, Gogo, MrWhite, Pluribus; the fairest was Bill, Eddie, MrBlue, MrBrown, MrPink, Pluribus.
+- **Table fairness on real tables ranges from 31.7 to 54.4** (mean 43.7; figure below). The least fair lineup was Bill, Budd, Eddie, Gogo, MrWhite, Pluribus; the fairest was Bill, Eddie, MrBlue, MrBrown, MrPink, Pluribus.
+
+    ![The least fair and the fairest real table on one skill axis](figures/dataset_fairness_examples.png)
 - **Held-out test, no detectable link:** we rated players without each session, scored that session's table, and checked whether lower fairness predicted a bigger loss for its weakest player. Spearman −0.08, p = 0.42. With Pluribus at every table and about 109 hands per session, the data cannot answer this; the bot experiment does.
 
 Source files: `var/reports/dataset_players.csv`, `dataset_sessions.csv`, `dataset_summary.json`.
@@ -126,7 +128,7 @@ Source files: `var/reports/dataset_players.csv`, `dataset_sessions.csv`, `datase
 
 Seating by Fairness Score cut the weakest bots' losses by 85%, from −311 to −46 bb/100, without ever seeing true skill. Seating by true skill (the oracle) reaches 94%; the penalty alone only 16%.
 
-![Win rate by tier under each seating policy](figures/experiment_tier_results.png)
+![Each tier's win rate moving from random to PageRank seating](figures/experiment_tier_shift.png)
 
 | Policy | Sharks (bb/100) | Regulars (bb/100) | Fish (bb/100) | Fish loss cut |
 | --- | --- | --- | --- | --- |
@@ -142,7 +144,7 @@ Seating by Fairness Score cut the weakest bots' losses by 85%, from −311 to �
 - **The penalty barely helps fish:** a 25% levy on unfair tables returns too little of each pot.
 - **Tables get fairer:** mean true Fairness Score is 41 under random seating, 68 under PageRank seating and 84 under the oracle. The site believes its tables score 81, so some players are mis-rated.
 
-![Table Fairness Score under each seating policy](figures/experiment_table_fairness.png)
+![Every table's Fairness Score under each seating policy](figures/experiment_fairness_strip.png)
 
 ![Rating accuracy against hands played](figures/experiment_rating_accuracy.png)
 

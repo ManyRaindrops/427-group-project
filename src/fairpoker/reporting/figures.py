@@ -1,4 +1,13 @@
-"""Static PNG figures for the slides. Every function takes data and the one output path it writes."""
+"""Static PNG figures for the slides, drawn as Byzantine-tech plates.
+
+Look: deep lapis panel, ivory ink, monospaced labels, thin lines, and one signal colour per figure.
+Colour has a fixed meaning in every figure:
+- gold    = our method or the payoff (PageRank seating, PageRank rating, sharks' winnings)
+- sky     = data or the baseline it is compared with (random seating, raw win rate, fish)
+- emerald = the validated ideal (oracle seating)
+Every function takes data and the one output path it writes.
+"""
+from collections.abc import Mapping
 from pathlib import Path
 
 import matplotlib
@@ -8,135 +17,218 @@ import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
 import pandas as pd
-from matplotlib.colors import LinearSegmentedColormap, TwoSlopeNorm
+from matplotlib.colors import to_rgba
+from matplotlib.patches import FancyArrowPatch
 
-# Validated categorical order (dataviz reference palette, light mode). Fixed per entity, never by rank.
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
-SURFACE, INK, INK_SECONDARY, GRID = "#fcfcfb", "#0b0b0b", "#52514e", "#e4e3df"
-# Diverging skill scale: orange (weak) -> neutral gray -> blue (strong).
-SKILL_CMAP = LinearSegmentedColormap.from_list("skill", ["#eb6834", "#d9d8d3", "#2a78d6"])
+PANEL, INK, SOFT, DIM, GRID = "#0c1c42", "#f6f0dc", "#b9b29a", "#5d6b8f", "#23366b"
+GOLD, SKY, EMERALD = "#d4af37", "#8ec5ff", "#3fbf8f"
+TIER_COLOR = {"shark": GOLD, "regular": SOFT, "fish": SKY}
+FONT = "DejaVu Sans Mono"
 DPI = 200
 
+plt.rcParams.update({"font.family": FONT, "font.size": 9, "text.color": INK, "axes.labelcolor": SOFT, "xtick.color": SOFT, "ytick.color": SOFT})
 
-def _style_axes(ax: plt.Axes) -> None:
-    ax.set_facecolor(SURFACE)
-    for side in ("top", "right"):
+# Policy roles: which seating policy plays which part in a figure (keys of the roles mapping).
+BASELINE, METHOD, ORACLE, PENALTY = "baseline", "method", "oracle", "penalty"
+ROLE_COLOR = {BASELINE: SKY, METHOD: GOLD, ORACLE: EMERALD, PENALTY: SKY}
+
+
+def _plate(width: float, height: float, axis: bool = True) -> tuple[plt.Figure, plt.Axes]:
+    fig, ax = plt.subplots(figsize=(width, height), facecolor=PANEL)
+    ax.set_facecolor(PANEL)
+    for side in ("top", "right", "left"):
         ax.spines[side].set_visible(False)
-    for side in ("left", "bottom"):
-        ax.spines[side].set_color(GRID)
-    ax.tick_params(colors=INK_SECONDARY, labelsize=9)
-    ax.grid(axis="y", color=GRID, linewidth=0.8)
-    ax.set_axisbelow(True)
-
-
-def _new_figure(width: float, height: float) -> tuple[plt.Figure, plt.Axes]:
-    fig, ax = plt.subplots(figsize=(width, height), facecolor=SURFACE)
-    _style_axes(ax)
+    ax.spines["bottom"].set_color(GRID)
+    ax.tick_params(length=0, labelsize=8)
+    if not axis:
+        ax.axis("off")
     return fig, ax
 
 
 def _save(fig: plt.Figure, path: Path) -> Path:
     fig.tight_layout()
-    fig.savefig(path, dpi=DPI, facecolor=SURFACE)
+    fig.savefig(path, dpi=DPI, facecolor=PANEL)
     plt.close(fig)
     return path
 
 
+def _note(ax: plt.Axes, x: float, y: float, text: str, color: str = SOFT, **kwargs) -> None:
+    ax.text(x, y, text, transform=ax.transAxes, fontsize=7.5, color=color, **kwargs)
+
+
+def _tier_key(ax: plt.Axes) -> None:
+    for i, (tier, color) in enumerate(TIER_COLOR.items()):
+        _note(ax, 0.0 + i * 0.14, 1.0, f"● {tier}", color=color, va="top")
+
+
 def plot_coplay_network(coplay: nx.Graph, players: pd.DataFrame, path: Path) -> Path:
-    """Who sat with whom. Node size = hands played, color = PageRank skill, edge width = shared hands."""
-    fig, ax = plt.subplots(figsize=(7, 6), facecolor=SURFACE)
-    ax.set_facecolor(SURFACE)
-    ax.axis("off")
-    layout = nx.spring_layout(coplay, weight="weight", seed=7, k=1.2)
+    """Who sat with whom. Ring size = hands played, ring colour = skill tier, line strength = hands shared."""
+    fig, ax = _plate(6.3, 4.2, axis=False)
+    layout = nx.spring_layout(coplay, weight="weight", seed=7, k=1.3)
     weights = np.array([d["weight"] for _, _, d in coplay.edges(data=True)], dtype=float)
-    nx.draw_networkx_edges(coplay, layout, ax=ax, width=0.4 + 4 * weights / weights.max(), edge_color="#bdbcb7", alpha=0.8)
+    share = weights / weights.max()
+    nx.draw_networkx_edges(coplay, layout, ax=ax, width=0.3 + 2.2 * share, edge_color=[to_rgba(SKY, 0.08 + 0.45 * s) for s in share])
     nodes = list(coplay.nodes())
-    norm = TwoSlopeNorm(vmin=players["skill_z"].min(), vcenter=0, vmax=players["skill_z"].max())
-    nx.draw_networkx_nodes(coplay, layout, ax=ax, nodelist=nodes, node_size=[80 + players.loc[n, "hands"] / 12 for n in nodes], node_color=[players.loc[n, "skill_z"] for n in nodes], cmap=SKILL_CMAP, vmin=norm.vmin, vmax=norm.vmax, edgecolors=SURFACE, linewidths=2)
-    nx.draw_networkx_labels(coplay, layout, ax=ax, font_size=8, font_color=INK)
-    bar = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=SKILL_CMAP), ax=ax, shrink=0.6)
-    bar.set_label("PageRank skill (z)", color=INK_SECONDARY)
+    colors = [TIER_COLOR[players.loc[n, "tier"]] for n in nodes]
+    nx.draw_networkx_nodes(coplay, layout, ax=ax, nodelist=nodes, node_size=[30 + players.loc[n, "hands"] / 16 for n in nodes], node_color=[to_rgba(c, 0.22) for c in colors], edgecolors=colors, linewidths=1.4)
+    for n in nodes:
+        x, y = layout[n]
+        ax.text(x, y - 0.11, n, fontsize=7, color=INK, ha="center", va="top")
+    ax.margins(x=0.06, y=0.14)
+    _tier_key(ax)
+    _note(ax, 0.0, 0.0, "ring = hands played · line = hands shared", va="bottom")
     return _save(fig, path)
 
 
 def plot_money_flow(money: nx.DiGraph, players: pd.DataFrame, path: Path, top_edges: int) -> Path:
-    """Largest net money flows, loser -> winner. Arrow width = big blinds moved."""
-    fig, ax = plt.subplots(figsize=(7, 6), facecolor=SURFACE)
-    ax.set_facecolor(SURFACE)
-    ax.axis("off")
+    """Largest net money flows as arcs around a ring ordered by skill. Gold arcs feed a shark."""
+    fig, ax = _plate(6.3, 4.2, axis=False)
+    order = sorted(money.nodes(), key=lambda n: -players.loc[n, "skill_z"])
+    angles = {n: np.pi / 2 - 2 * np.pi * i / len(order) for i, n in enumerate(order)}
+    pos = {n: (np.cos(a), np.sin(a)) for n, a in angles.items()}
     edges = sorted(money.edges(data=True), key=lambda e: e[2]["weight"], reverse=True)[:top_edges]
-    shown = nx.DiGraph()
-    shown.add_nodes_from(money.nodes())
-    shown.add_edges_from((a, b, d) for a, b, d in edges)
-    layout = nx.circular_layout(sorted(shown.nodes(), key=lambda n: -players.loc[n, "skill_z"]))
     max_weight = max(d["weight"] for _, _, d in edges)
-    nx.draw_networkx_edges(shown, layout, ax=ax, width=[0.5 + 5 * d["weight"] / max_weight for _, _, d in edges], edge_color="#9d9c97", arrows=True, arrowsize=12, connectionstyle="arc3,rad=0.12", node_size=900)
-    norm = TwoSlopeNorm(vmin=players["skill_z"].min(), vcenter=0, vmax=players["skill_z"].max())
-    nodes = list(shown.nodes())
-    nx.draw_networkx_nodes(shown, layout, ax=ax, nodelist=nodes, node_size=900, node_color=[players.loc[n, "skill_z"] for n in nodes], cmap=SKILL_CMAP, vmin=norm.vmin, vmax=norm.vmax, edgecolors=SURFACE, linewidths=2)
-    nx.draw_networkx_labels(shown, layout, ax=ax, font_size=7, font_color=INK)
-    bar = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=SKILL_CMAP), ax=ax, shrink=0.6)
-    bar.set_label("PageRank skill (z)", color=INK_SECONDARY)
+    for loser, winner, d in edges:
+        strength = d["weight"] / max_weight
+        color = GOLD if players.loc[winner, "tier"] == "shark" else SKY
+        arc = FancyArrowPatch(pos[loser], pos[winner], connectionstyle="arc3,rad=0.28", arrowstyle="-|>,head_length=3.5,head_width=2", linewidth=0.4 + 3.2 * strength, color=to_rgba(color, (0.5 if color == GOLD else 0.3) + 0.5 * strength), shrinkA=7, shrinkB=7)
+        ax.add_patch(arc)
+    for n in order:
+        x, y = pos[n]
+        ax.scatter([x], [y], s=46, color=to_rgba(TIER_COLOR[players.loc[n, "tier"]], 0.25), edgecolors=TIER_COLOR[players.loc[n, "tier"]], linewidths=1.3, zorder=3)
+        ax.text(1.17 * x, 1.17 * y, f"{n} {players.loc[n, 'skill_z']:+.1f}", fontsize=7, color=INK, ha="left" if x > 0.05 else "right" if x < -0.05 else "center", va="center")
+    ax.set_xlim(-1.75, 1.75)
+    ax.set_ylim(-1.3, 1.3)
+    ax.set_aspect("equal")
+    _tier_key(ax)
+    _note(ax, 0.0, 0.0, f"top {top_edges} net flows, loser → winner · width = big blinds", va="bottom")
     return _save(fig, path)
 
 
-def plot_skill_vs_winrate(players: pd.DataFrame, path: Path) -> Path:
-    """PageRank skill against raw win rate; point size = hands played."""
-    fig, ax = _new_figure(7, 4.5)
-    ax.grid(axis="x", color=GRID, linewidth=0.8)
-    ax.axhline(0, color=INK_SECONDARY, linewidth=0.8)
-    ax.scatter(players["skill_z"], players["bb_per_100"], s=20 + players["hands"] / 40, color=SERIES[0], edgecolors=SURFACE, linewidths=2, zorder=3)
-    x_span = players["skill_z"].max() - players["skill_z"].min()
-    y_span = players["bb_per_100"].max() - players["bb_per_100"].min()
-    for name, row in players.iterrows():
-        # Drop the label below the point when a higher neighbour would collide with it.
-        crowded = ((abs(players["skill_z"] - row["skill_z"]) < 0.08 * x_span) & (abs(players["bb_per_100"] - row["bb_per_100"]) < 0.06 * y_span) & (players["bb_per_100"] > row["bb_per_100"])).any()
-        ax.annotate(name, (row["skill_z"], row["bb_per_100"]), textcoords="offset points", xytext=(6, -11 if crowded else 4), fontsize=8, color=INK)
-    ax.set_xlabel("PageRank skill (z-score)", color=INK_SECONDARY)
-    ax.set_ylabel("Raw win rate (bb / 100 hands)", color=INK_SECONDARY)
+def plot_rank_shift(players: pd.DataFrame, path: Path, highlight: str) -> Path:
+    """Slope chart: each player's rank by raw win rate (left) against rank by PageRank skill (right)."""
+    fig, ax = _plate(6.6, 4.24, axis=False)
+    by_rate = players["bb_per_100"].rank(ascending=False, method="first")
+    by_skill = players["skill_z"].rank(ascending=False, method="first")
+    for name in players.index:
+        is_focus = name == highlight
+        color, alpha, width = (GOLD, 1.0, 2.4) if is_focus else (SOFT, 0.35, 1.0)
+        ax.plot([0, 1], [by_rate[name], by_skill[name]], color=color, alpha=alpha, linewidth=width, zorder=3 if is_focus else 2)
+        ax.scatter([0, 1], [by_rate[name], by_skill[name]], s=14, color=color, alpha=max(alpha, 0.6), zorder=4)
+        label_color = GOLD if is_focus else INK
+        ax.text(-0.04, by_rate[name], f"{name}  {players.loc[name, 'bb_per_100']:+.1f}", ha="right", va="center", fontsize=7.5, color=label_color)
+        ax.text(1.04, by_skill[name], f"{players.loc[name, 'skill_z']:+.2f}  {name}", ha="left", va="center", fontsize=7.5, color=label_color)
+    ax.text(-0.04, 0.0, "RAW WIN RATE  bb/100", ha="right", va="bottom", fontsize=7.5, color=SKY)
+    ax.text(1.04, 0.0, "PAGERANK SKILL  z", ha="left", va="bottom", fontsize=7.5, color=GOLD)
+    ax.set_xlim(-0.75, 1.75)
+    ax.set_ylim(len(players) + 1.4, -0.4)
+    shift = int(by_rate[highlight] - by_skill[highlight])
+    _note(ax, 0.5, 0.0, f"{highlight}: rank {int(by_rate[highlight])} → {int(by_skill[highlight])} ({shift:+d})", color=GOLD, ha="center", va="bottom")
+    return _save(fig, path)
+
+
+def plot_fairness_examples(players: pd.DataFrame, sessions: pd.DataFrame, path: Path) -> Path:
+    """The least fair and the fairest real table on one skill axis, with each table's spread marked."""
+    fig, ax = _plate(11.0, 2.64)
+    picks = [sessions.loc[sessions["fairness"].idxmin()], sessions.loc[sessions["fairness"].idxmax()]]
+    labels = ["least fair table", "fairest table"]
+    for row_index, (session, label) in enumerate(zip(picks, labels)):
+        y = 1 - row_index
+        names = [name.strip() for name in session["players"].split(",")]
+        skills = players.loc[names, "skill_z"]
+        mean, std = skills.mean(), skills.std(ddof=0)
+        ax.plot([mean - std, mean + std], [y, y], color=GOLD, linewidth=1.2, solid_capstyle="butt")
+        ax.plot([mean - std, mean - std], [y - 0.16, y + 0.16], color=GOLD, linewidth=1)
+        ax.plot([mean + std, mean + std], [y - 0.16, y + 0.16], color=GOLD, linewidth=1)
+        ax.axhline(y, color=GRID, linewidth=0.6, zorder=0)
+        for k, name in enumerate(sorted(names, key=lambda n: players.loc[n, "skill_z"])):
+            color = TIER_COLOR[players.loc[name, "tier"]]
+            ax.scatter([players.loc[name, "skill_z"]], [y], s=60, color=to_rgba(color, 0.25), edgecolors=color, linewidths=1.3, zorder=3)
+            ax.text(players.loc[name, "skill_z"], y + (0.22 if k % 2 == 0 else -0.22), name, ha="center", va="bottom" if k % 2 == 0 else "top", fontsize=7.5, color=INK)
+        ax.text(-2.75, y, label, ha="left", va="center", fontsize=8, color=SOFT)
+        ax.text(2.55, y, f"σ {std:.2f}   F = {session['fairness']:.1f}", ha="right", va="center", fontsize=9, color=GOLD)
+    ax.set_xlim(-2.8, 2.6)
+    ax.set_ylim(-0.6, 1.6)
+    ax.set_yticks([])
+    ax.set_xticks(np.arange(-2, 3, 1))
+    ax.set_xlabel("PageRank skill (z)", fontsize=8)
+    return _save(fig, path)
+
+
+def plot_tier_shift(summary: pd.DataFrame, tiers: list[str], roles: Mapping[str, str], path: Path) -> Path:
+    """Arrow chart: each tier's win rate moving from random seating (sky) to PageRank seating (gold)."""
+    fig, ax = _plate(7.3, 4.1)
+    value = lambda tier, role: summary[(summary["tier"] == tier) & (summary["policy"] == roles[role])]["bb_per_100"].iloc[0]
+    for row, tier in enumerate(tiers):
+        y = len(tiers) - 1 - row
+        start, end = value(tier, BASELINE), value(tier, METHOD)
+        ax.axhline(y, color=GRID, linewidth=0.6, zorder=0)
+        ax.add_patch(FancyArrowPatch((start, y), (end, y), arrowstyle="-|>,head_length=6,head_width=3.5", color=GOLD, linewidth=1.6, shrinkA=6, shrinkB=6, zorder=2))
+        ax.scatter([value(tier, PENALTY)], [y], s=50, facecolors="none", edgecolors=to_rgba(SKY, 0.7), linewidths=1.1, zorder=3)
+        ax.scatter([start], [y], s=70, color=SKY, zorder=4)
+        ax.scatter([end], [y], s=70, color=GOLD, zorder=4)
+        ax.scatter([value(tier, ORACLE)], [y], s=55, marker="D", color=EMERALD, zorder=4)
+        ax.text(start, y + 0.2, f"{start:+.0f}", ha="center", fontsize=8, color=SKY)
+        ax.text(end, y - 0.3, f"{end:+.0f}", ha="center", fontsize=8, color=GOLD)
+        ax.text(-430, y, tier.upper(), ha="left", va="center", fontsize=9, color=INK)
+        if start < 0:
+            ax.text((start + end) / 2, y + 0.38, f"{1 - end / start:.0%} less lost", ha="center", fontsize=9, color=GOLD)
+    ax.axvline(0, color=DIM, linewidth=0.8, zorder=1)
+    ax.set_xlim(-440, 260)
+    ax.set_ylim(-0.7, len(tiers) - 0.2)
+    ax.set_yticks([])
+    ax.set_xlabel("win rate, big blinds per 100 hands", fontsize=8)
+    keys = [("●", SKY, roles[BASELINE]), ("●", GOLD, roles[METHOD]), ("◆", EMERALD, roles[ORACLE]), ("○", SKY, roles[PENALTY])]
+    for i, (mark, color, name) in enumerate(keys):
+        _note(ax, 0.02 + i * 0.245, 1.02, f"{mark} {name}", color=color, va="bottom")
+    return _save(fig, path)
+
+
+def plot_fairness_strip(tables: pd.DataFrame, roles: Mapping[str, str], path: Path, seed: int) -> Path:
+    """Every evaluation table's true Fairness Score as a dot, one strip per seating policy, median marked."""
+    fig, ax = _plate(6.4, 3.86)
+    rng = np.random.default_rng(seed)
+    shown = [BASELINE, METHOD, ORACLE]
+    for row, role in enumerate(shown):
+        y = len(shown) - 1 - row
+        scores = tables.loc[tables["policy"] == roles[role], "fairness_true"].to_numpy()
+        ax.scatter(scores, y + rng.uniform(-0.28, 0.28, len(scores)), s=9, color=to_rgba(ROLE_COLOR[role], 0.55), linewidths=0)
+        median = float(np.median(scores))
+        ax.plot([median, median], [y - 0.36, y + 0.36], color=INK, linewidth=1.4)
+        ax.text(median, y + 0.42, f"median {median:.0f}", ha="center", fontsize=8, color=INK)
+        ax.text(-2, y, roles[role], ha="right", va="center", fontsize=8, color=ROLE_COLOR[role])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(-0.6, len(shown) - 0.3)
+    ax.set_yticks([])
+    ax.set_xlabel("table Fairness Score (scored with true skill)", fontsize=8)
     return _save(fig, path)
 
 
 def plot_rating_accuracy(accuracy: pd.DataFrame, path: Path) -> Path:
-    """How well each rating recovers true bot skill as hands pile up."""
-    fig, ax = _new_figure(7, 4.2)
-    series = [("pagerank_spearman", "PageRank on money flow", SERIES[0], 8), ("winrate_spearman", "Raw win rate", SERIES[1], -16)]
+    """How well each rating recovers true bot skill as hands pile up; the crossover is marked."""
+    fig, ax = _plate(6.4, 3.86)
+    hands, rank, rate = accuracy["hands_per_player"], accuracy["pagerank_spearman"], accuracy["winrate_spearman"]
+    ax.fill_between(hands, rank, rate, where=rank >= rate, interpolate=True, color=GOLD, alpha=0.22, linewidth=0)
+    ax.fill_between(hands, rank, rate, where=rank < rate, interpolate=True, color=SKY, alpha=0.10, linewidth=0)
+    ax.plot(hands, rate, color=SKY, linewidth=1.6, marker="o", markersize=4)
+    ax.plot(hands, rank, color=GOLD, linewidth=2.2, marker="o", markersize=4)
+    gap = (rank - rate).to_numpy()
+    flips = np.flatnonzero((gap[:-1] < 0) & (gap[1:] >= 0))
+    if flips.size:
+        i = flips[-1]
+        log_h = np.log(hands.to_numpy())
+        cross = float(np.exp(log_h[i] + (log_h[i + 1] - log_h[i]) * -gap[i] / (gap[i + 1] - gap[i])))
+        ax.axvline(cross, color=DIM, linewidth=0.8, linestyle=(0, (3, 3)))
+        ax.text(cross, 0.04, f" PageRank leads after ≈{round(cross, -2):,.0f} hands", fontsize=8, color=INK, va="bottom")
     last = accuracy.iloc[-1]
-    for column, label, color, label_offset in series:
-        ax.plot(accuracy["hands_per_player"], accuracy[column], color=color, linewidth=2, marker="o", markersize=6, label=label)
-        ax.annotate(f"{label}: {last[column]:.2f}", (last["hands_per_player"], last[column]), textcoords="offset points", xytext=(-8, label_offset), ha="right", fontsize=8, color=INK)
+    ax.text(last["hands_per_player"] * 1.06, last["pagerank_spearman"], f"PageRank {last['pagerank_spearman']:.2f}", fontsize=8, color=GOLD, va="bottom")
+    ax.text(last["hands_per_player"] * 1.06, last["winrate_spearman"], f"win rate {last['winrate_spearman']:.2f}", fontsize=8, color=SKY, va="top")
     ax.set_xscale("log")
+    ax.set_xticks(hands, [f"{h:,.0f}" for h in hands])
+    ax.minorticks_off()
+    ax.set_xlim(hands.min() * 0.85, hands.max() * 2.6)
     ax.set_ylim(0, 1.02)
-    ax.set_xlabel("Hands played per bot (log scale)", color=INK_SECONDARY)
-    ax.set_ylabel("Spearman vs true skill", color=INK_SECONDARY)
-    ax.legend(frameon=False, fontsize=8, loc="lower right")
-    return _save(fig, path)
-
-
-def plot_tier_results(summary: pd.DataFrame, policies: list[str], tiers: list[str], path: Path) -> Path:
-    """Win rate per skill tier under each seating policy, with +/- 1 standard error."""
-    fig, ax = _new_figure(8, 4.5)
-    width = 0.8 / len(policies)
-    x = np.arange(len(tiers))
-    for i, policy in enumerate(policies):
-        rows = summary[summary["policy"] == policy].set_index("tier").loc[tiers]
-        ax.bar(x + (i - (len(policies) - 1) / 2) * width, rows["bb_per_100"], width * 0.92, yerr=rows["se"], color=SERIES[i], label=policy, error_kw={"ecolor": INK_SECONDARY, "elinewidth": 1, "capsize": 2})
-    ax.axhline(0, color=INK_SECONDARY, linewidth=0.8)
-    ax.set_xticks(x, tiers)
-    ax.set_ylabel("Win rate (bb / 100 hands)", color=INK_SECONDARY)
-    ax.legend(frameon=False, fontsize=8, ncols=len(policies), loc="upper center", bbox_to_anchor=(0.5, 1.12))
-    return _save(fig, path)
-
-
-def plot_table_fairness(tables: pd.DataFrame, policies: list[str], path: Path) -> Path:
-    """Distribution of true table Fairness Score under each seating policy."""
-    fig, ax = _new_figure(7, 4.2)
-    data = [tables.loc[tables["policy"] == p, "fairness_true"] for p in policies]
-    parts = ax.boxplot(data, patch_artist=True, widths=0.5, medianprops={"color": INK})
-    for patch, color in zip(parts["boxes"], SERIES):
-        patch.set_facecolor(color)
-        patch.set_edgecolor(SURFACE)
-    ax.set_xticks(range(1, len(policies) + 1), policies)
-    ax.set_ylabel("Table Fairness Score (true skill)", color=INK_SECONDARY)
-    ax.set_ylim(0, 100)
+    ax.grid(axis="y", color=GRID, linewidth=0.6)
+    ax.set_xlabel("hands played per bot (log scale)", fontsize=8)
+    ax.set_ylabel("Spearman vs true skill", fontsize=8)
     return _save(fig, path)
