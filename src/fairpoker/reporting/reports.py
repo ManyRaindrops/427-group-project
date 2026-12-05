@@ -18,10 +18,11 @@ def write_dataset_report(analysis: DatasetAnalysis, paths: OutputPaths) -> dict:
     analysis.sessions.to_csv(reports / "dataset_sessions.csv", index=False)
     summary = {"hands": len(analysis.records), "players": analysis.coplay.number_of_nodes(), "sessions": int(analysis.sessions.shape[0]), "coplay_edges": analysis.coplay.number_of_edges(), "money_flow_edges": analysis.money.number_of_edges(), "player_pools": [sorted(pool) for pool in analysis.pools], **analysis.reliability}
     (reports / "dataset_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
-    figures.plot_coplay_network(analysis.coplay, analysis.players, figs / "dataset_coplay_network.png")
-    figures.plot_money_flow(analysis.money, analysis.players, figs / "dataset_money_flow.png", MONEY_FLOW_EDGES_SHOWN)
-    figures.plot_rank_shift(analysis.players, figs / "dataset_rank_shift.png", HIGHLIGHT_PLAYER)
-    figures.plot_fairness_examples(analysis.players, analysis.sessions, figs / "dataset_fairness_examples.png")
+    for panel in figures.PANELS:
+        figures.plot_coplay_network(analysis.coplay, analysis.players, figs / f"dataset_coplay_network_{panel.name}.png", panel)
+        figures.plot_money_flow(analysis.money, analysis.players, figs / f"dataset_money_flow_{panel.name}.png", MONEY_FLOW_EDGES_SHOWN, panel)
+        figures.plot_rank_shift(analysis.players, figs / f"dataset_rank_shift_{panel.name}.png", HIGHLIGHT_PLAYER, panel)
+        figures.plot_fairness_examples(analysis.players, analysis.sessions, figs / f"dataset_fairness_examples_{panel.name}.png", panel)
     return summary
 
 
@@ -45,9 +46,10 @@ def write_experiment_report(result: ExperimentResult, paths: OutputPaths) -> dic
     }
     (reports / "experiment_summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
 
-    figures.plot_rating_accuracy(result.rating_accuracy, figs / "experiment_rating_accuracy.png")
-    figures.plot_tier_shift(tiers, TIER_ORDER, POLICY_ROLES, figs / "experiment_tier_shift.png")
-    figures.plot_fairness_strip(result.tables, POLICY_ROLES, figs / "experiment_fairness_strip.png", STRIP_JITTER_SEED)
+    for panel in figures.PANELS:
+        figures.plot_rating_accuracy(result.rating_accuracy, figs / f"experiment_rating_accuracy_{panel.name}.png", panel)
+        figures.plot_tier_shift(tiers, TIER_ORDER, POLICY_ROLES, figs / f"experiment_tier_shift_{panel.name}.png", panel)
+        figures.plot_fairness_strip(result.tables, POLICY_ROLES, figs / f"experiment_fairness_strip_{panel.name}.png", STRIP_JITTER_SEED, panel)
     return summary
 
 
