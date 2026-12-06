@@ -1,0 +1,93 @@
+% Proposed Solution. Body only: no \section heading, main.tex already has it.
+% Symbols used here: G, w_{ij}, r_i, d, z_i, sigma_T, F(T). Keep them in sync with Leon's Notation and Model section.
+
+Our solution has three steps: build a \emph{money graph} from hand histories, rate
+every player with \emph{PageRank} on it, and turn the ratings at a table into a
+\emph{Fairness Score} that the poker site acts on. The site sees only who won chips from
+whom, never anyone's true skill.
+
+\subsection{Step 1: the money graph}
+Each player is a node. Every hand adds a directed edge from each player who lost chips to
+each player who won them, weighted by the chips (in big blinds) that changed hands. Edges
+accumulate across hands, so $w_{ij}$ is the total player $i$ has lost to player $j$, and
+the weighted directed graph $G=(V,E,w)$ carries chips from weaker players toward stronger
+ones.
+
+\subsection{Step 2: PageRank as a skill rating}
+Raw win rate counts every chip the same, whether it came from a strong opponent or a weak
+one. PageRank~\cite{ek} instead makes a node important when important nodes point to it.
+On the money graph each player passes their rating to the players who took their chips,
+in proportion to how much each took:
+\begin{equation}
+r_j \;=\; \frac{1-d}{n} \;+\; d \sum_{i\,:\,(i,j)\in E} r_i\,\frac{w_{ij}}{\sum_k w_{ik}},
+\label{eq:pagerank}
+\end{equation}
+where $n=|V|$ and $d$ is the damping factor. % TODO: confirm d (0.85 is the textbook default).
+We solve it by power iteration (the scaled PageRank update rule~\cite{ek}). A player ranks
+high when their chips come from players who also rank high, so a shark who beats sharks
+outranks one who only beats fish; the damping term keeps ratings defined for players who
+have never lost a chip.
+
+\subsection{Step 3: the Fairness Score}
+A table is fair when its players are evenly matched, so we score it by the spread of their
+ratings. We standardize ratings across the pool, $z_i=(r_i-\bar r)/s_r$, and let
+$\sigma_T$ be the standard deviation of the six $z_i$ at table $T$:
+\begin{equation}
+F(T) \;=\; 100\,\exp(-\sigma_T).
+\label{eq:fairness}
+\end{equation}
+% TODO: confirm the ratings are z-scored before taking sigma (it matches the plotted medians).
+Identical players score 100, and the score falls toward 0 as skill levels spread out. Six
+fish and six sharks score alike; only mixing them is penalized.
+
+\subsection{Using the score}
+We test two ways a site could act on the score.
+\begin{enumerate}
+\item \textbf{Seating by score.} Sort players by rating and fill tables of six in order,
+so each table holds closely rated players.
+\item \textbf{Penalty.} Keep random seats, but at tables scoring below a threshold, return
+a share of each pot from the winner to the other players.
+% TODO: add the penalty threshold and the share of the pot returned.
+\end{enumerate}
+
+\subsection{Evaluation}
+\paragraph{Data.} Real hands come from the 2019 study in which 13 professionals played
+the poker AI Pluribus (10,000 hands)~\cite{pluribus,phh}; they give a real money graph
+but no ground-truth skill. To test seating we also simulate 36 bots (sharks, regulars and
+fish) with true skill set between 0 and 1. The simulated site rates bots by PageRank only;
+true skill is used solely for grading. We compare random seats, seating by score, random
+seats with the penalty, and seating by true skill, the best any site could do.
+
+\paragraph{Results on bots.} Seating by score cuts the fish bots' losses by 86\%, from
+311 to 43 big blinds per 100 hands (Table~\ref{tab:results}), about 92\% of the 94\%
+cut that seating by true skill achieves. With fish moved away, sharks mostly play each
+other and win 77\% less. The penalty cuts fish losses by only 16\%, because the
+mismatched tables remain: seating, not redistribution, does the work.
+
+\begin{table}[t]
+\centering
+\small
+\begin{tabular}{lccc}
+\toprule
+ & Random seats & Seated by score & Seated by true skill \\
+\midrule
+Shark win rate (bb/100) & $+213$ & $+49$ & $\approx +10$ \\
+Regular win rate (bb/100) & $+151$ & $+8$ & $\approx +8$ \\
+Fish win rate (bb/100) & $-311$ & $-43$ & $-19$ \\
+Mean table Fairness Score & 41 & 69 & 84 \\
+\bottomrule
+\end{tabular}
+\caption{Simulated site, 36 bots. Win rates in big blinds per 100 hands; Fairness Scores
+computed with true skill. Values marked $\approx$ are read off our plot.}
+\label{tab:results}
+\end{table}
+
+\paragraph{How many hands ratings need.} Score-based tables average a Fairness Score of 69,
+not 84, because some bots are misrated. In rank agreement with true skill, PageRank trails
+raw win rate early, passes it after about 1,300 hands per bot, and ends ahead (0.88 vs.\
+0.83 at 3,600 hands), so a site should wait for enough history before seating by rating.
+
+\paragraph{Real data.} On the Pluribus hands, PageRank ratings were steadier than win
+rate, but a lower Fairness Score did not predict bigger losses across the 92 real tables
+($p=0.42$): with about 109 hands per session, table results are mostly luck, so this check
+neither confirms nor rules out the effect.
