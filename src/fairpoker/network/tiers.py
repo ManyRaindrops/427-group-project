@@ -1,4 +1,4 @@
-"""Clustering: split players into skill tiers, and find pools of players who sit together."""
+"""Clustering: split players into skill tiers, and find communities of players who sit together."""
 import networkx as nx
 import numpy as np
 import pandas as pd
@@ -29,6 +29,17 @@ def name_tier(tier_rank: int, tier_count: int) -> str:
     return "regular"
 
 
-def detect_player_pools(coplay: nx.Graph, seed: int) -> list[set[str]]:
-    """Louvain communities of the co-play graph: groups of players who mostly sit together."""
-    return [set(community) for community in nx.community.louvain_communities(coplay, weight="weight", seed=seed)]
+def find_communities_girvan_newman(coplay: nx.Graph, community_count: int) -> list[set[str]]:
+    """The Girvan-Newman method as the lectures teach it (Easley & Kleinberg ch. 3).
+
+    Repeatedly remove the edge of highest betweenness, recomputing betweenness after each removal,
+    until the graph falls into `community_count` connected components. Betweenness is unweighted,
+    as in the lectures; ties are broken by edge name so the result is reproducible.
+    """
+    graph = nx.Graph(coplay.edges())
+    graph.add_nodes_from(coplay.nodes)
+    while nx.number_connected_components(graph) < community_count and graph.number_of_edges() > 0:
+        betweenness = nx.edge_betweenness_centrality(graph, normalized=False)
+        edge = min(betweenness, key=lambda e: (-round(betweenness[e], 9), sorted(e)))
+        graph.remove_edge(*edge)
+    return sorted((set(component) for component in nx.connected_components(graph)), key=len, reverse=True)

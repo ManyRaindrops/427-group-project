@@ -69,14 +69,14 @@ def _true_skill_z(population: list[BotProfile]) -> dict[str, float]:
     return {p.player_id: float((p.skill - skills.mean()) / skills.std()) for p in population}
 
 
-def measure_rating_accuracy(records: list[HandRecord], true_skill: Mapping[str, float], damping: float, checkpoints: list[int]) -> pd.DataFrame:
+def measure_rating_accuracy(records: list[HandRecord], true_skill: Mapping[str, float], scaling: float, checkpoints: list[int]) -> pd.DataFrame:
     """Spearman correlation of PageRank skill and of raw win rate with true skill, after N sessions."""
     session_order = list(dict.fromkeys(r.session_id.rsplit("-t", 1)[0] for r in records))
     rows = []
     for count in checkpoints:
         allowed = set(session_order[:count])
         subset = [r for r in records if r.session_id.rsplit("-t", 1)[0] in allowed]
-        rated = rate_players(subset, damping)
+        rated = rate_players(subset, scaling)
         win_rates = compute_win_rates(subset)
         truth = pd.Series(true_skill)
         rows.append({"sessions": count, "hands_per_player": float(win_rates["hands"].mean()), "pagerank_spearman": spearmanr(truth[rated.index], rated).statistic, "winrate_spearman": spearmanr(truth[win_rates.index], win_rates["bb_per_100"]).statistic})
@@ -91,7 +91,7 @@ def run_seating_experiment(config: ProjectConfig, progress: Callable[[str], None
     player_ids = [p.player_id for p in population]
     true_skill = _true_skill_z(population)
     preflop = load_preflop_table(config.paths.cache, config.bots.preflop_equity_samples, exp.seed)
-    damping, scale, seats = config.ratings.pagerank_damping, config.fairness.skill_std_scale, config.table.seats
+    scaling, scale, seats = config.ratings.pagerank_scaling, config.fairness.skill_std_scale, config.table.seats
 
     pool = ProcessPoolExecutor(max_workers=exp.workers) if exp.workers > 1 else None
     try:
@@ -108,7 +108,7 @@ def run_seating_experiment(config: ProjectConfig, progress: Callable[[str], None
         for session in range(exp.evaluation_sessions):
             jobs: list[SessionJob] = []
             for spec in POLICIES:
-                estimated = rate_players(history + evaluation[spec.name], damping).to_dict()
+                estimated = rate_players(history + evaluation[spec.name], scaling).to_dict()
                 skill = true_skill if spec.skill_source == "true" else estimated
                 tables = spec.seat(player_ids, skill, seats, seat_rngs[spec.name])
                 for t, table in enumerate(tables):
@@ -130,7 +130,7 @@ def run_seating_experiment(config: ProjectConfig, progress: Callable[[str], None
     chronological = history + evaluation["random"]
     total_sessions = exp.history_sessions + exp.evaluation_sessions
     checkpoints = sorted({min(total_sessions, 2 ** k) for k in range(int(np.log2(total_sessions)) + 2)})
-    accuracy = measure_rating_accuracy(chronological, true_skill, damping, checkpoints)
+    accuracy = measure_rating_accuracy(chronological, true_skill, scaling, checkpoints)
 
     population_frame = pd.DataFrame([{"player_id": p.player_id, "skill": p.skill, "skill_z": true_skill[p.player_id], "tier": p.tier} for p in population])
     return ExperimentResult(population=population_frame, history=history, evaluation=evaluation, tables=tables_frame, rating_accuracy=accuracy)

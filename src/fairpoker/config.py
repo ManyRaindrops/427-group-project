@@ -17,8 +17,9 @@ class OutputPaths:
 
 @dataclass(frozen=True, slots=True)
 class RatingConfig:
-    pagerank_damping: float
+    pagerank_scaling: float
     tier_count: int
+    community_count: int
 
 
 @dataclass(frozen=True, slots=True)

@@ -4,7 +4,7 @@ Last updated 2026-11-23. Charts are in [docs/figures/](figures/).
 
 ## Start here
 
-Seating players by Fairness Score cut weak players' losses by **85%** in our bot test (−311 → −46 big blinds per 100 hands), using only ratings learned from play history. Everything below explains where each number comes from, where each file lives, and what is left for the group to fill in.
+Seating players by Fairness Score cut weak players' losses by **86%** in our bot test (−311 → −43 big blinds per 100 hands), using only ratings learned from play history. Everything below explains where each number comes from, where each file lives, and what is left for the group to fill in.
 
 - **Slides:** [How Do I Get Rinsed Less? deck](https://claude.ai/artifact/4zrCotk3ZxEhYt8GzeMJb9) (16 slides, speaker notes on every slide)
 - **Code:** this repo, branch `feature/fair-table-analysis` until it is merged into `main`
@@ -32,13 +32,13 @@ All code lives under `src/fairpoker/`, one folder per job; every setting lives i
 | Path | What it does |
 | --- | --- |
 | `main.py` | Command-line entry point: `analyze`, `simulate` or `all` |
-| `config/default.toml` | Every tunable value: paths, PageRank damping, fairness scale, bot traits, population, session counts, seed |
+| `config/default.toml` | Every tunable value: paths, PageRank scaling factor, community count, fairness scale, bot traits, population, session counts, seed |
 | `poker-hand-histories.zip` | The PHH dataset, read straight from the zip (no unzipping) |
 | `src/fairpoker/config.py` | Loads and checks the config; the one place that creates output folders |
 | `src/fairpoker/hands/` | `HandRecord` (players + net result per hand) and the pokerkit loader for `.phh` files |
 | `src/fairpoker/network/graphs.py` | Builds the co-play graph and the money-flow graph |
 | `src/fairpoker/network/ratings.py` | PageRank skill score (with retention loops), win rates, centrality |
-| `src/fairpoker/network/tiers.py` | k-means skill tiers (shark / regular / fish) and Louvain player pools |
+| `src/fairpoker/network/tiers.py` | k-means skill tiers (shark / regular / fish) and Girvan–Newman communities |
 | `src/fairpoker/fairness/score.py` | The Fairness Score formula |
 | `src/fairpoker/fairness/seating.py` | Seating policies: random, and sorted by skill |
 | `src/fairpoker/fairness/penalty.py` | Unfair-table penalty: winners give part of their profit back to losers |
@@ -47,7 +47,7 @@ All code lives under `src/fairpoker/`, one folder per job; every setting lives i
 | `src/fairpoker/simulation/bots.py` | Bots whose play quality is one skill number from 0 to 1 |
 | `src/fairpoker/simulation/engine.py` | 6-max no-limit hold'em engine: blinds, 4 betting rounds, side pots, showdown |
 | `src/fairpoker/simulation/sessions.py` | Builds the bot population and plays one table session |
-| `src/fairpoker/pipelines/dataset_analysis.py` | Real-data workflow: graphs, ratings, tiers, pools, table fairness, reliability checks |
+| `src/fairpoker/pipelines/dataset_analysis.py` | Real-data workflow: graphs, ratings, tiers, communities, table fairness, reliability checks |
 | `src/fairpoker/pipelines/seating_experiment.py` | Bot experiment: history phase, ratings, then each seating policy |
 | `src/fairpoker/reporting/` | Writes the CSV / JSON reports and draws the PNG charts |
 | `tests/unit/` | 12 tests: evaluator vs pokerkit, chip conservation, graphs, fairness, seating, tiers |
@@ -59,26 +59,27 @@ All code lives under `src/fairpoker/`, one folder per job; every setting lives i
 
 ## Slide map
 
-The deck has 16 slides in 5 sections; only slide 1 has placeholders, and every number traces to a file in `var/reports/`. Each slide has speaker notes (open the notes panel in the deck).
+The live deck has 17 slides in five acts plus a wrap-up; only slide 1 has placeholders, and every number traces to a file in `var/reports/`. Each slide has speaker notes (open the notes panel in the deck).
 
 | # | Slide | Shows | Numbers come from | To fill in |
 | --- | --- | --- | --- | --- |
 | 1 | Cover | Title, subtitle | — | Team names, date, course label |
-| 2 | The problem | 3 reasons players get rinsed | — | — |
-| 3 | Our answer | One-line solution | — | — |
-| 4 | Approach | 5 pipeline steps | — | — |
-| 5 | Data | 10,000 hands, 14 players, 92 sessions, 65 of 91 pairs | `dataset_summary.json` | — |
-| 6 | Two graphs | Co-play and money-flow charts | `dataset_coplay_network_lapis.png`, `dataset_money_flow_lapis.png` | — |
-| 7 | PageRank vs win rate | Slope chart of rank shifts; 0.34 vs 0.02 stability; Pluribus | `dataset_players.csv`, `dataset_summary.json` | — |
-| 8 | Tiers and pools | Shark / regular / fish lists, Louvain pools, Gogo exposure | `dataset_players.csv`, `dataset_summary.json` | — |
-| 9 | Fairness Score | Formula; least fair vs fairest real table on a skill axis | `dataset_sessions.csv`, `dataset_fairness_examples_lapis.png` | — |
-| 10 | Game theory | Who wants what; two levers | — | — |
-| 11 | Evaluation setup | Bot traits, 4-step protocol | `config/default.toml` | — |
-| 12 | Result: 85% | Headline number | `experiment_summary.json` | — |
-| 13 | Win rate by tier | Arrow chart (random → PageRank seating) + 3 callouts | `experiment_tier_results.csv` | — |
-| 14 | Tables and ratings | Fairness dot strips + accuracy curve with crossover | `experiment_tables.csv`, `experiment_rating_accuracy.csv` | — |
-| 15 | Limits and next steps | 4 limits, 4 next steps | `dataset_summary.json` (p = 0.42) | Add your own next steps if you like |
-| 16 | Takeaway | Three-step recipe, repo link | — | — |
+| 2 | The problem | Sharks, fish and the poker site defined; 3 reasons players get rinsed | — | — |
+| 3 | Why it persists | Table selection as a game (players, strategies, best responses) | — | — |
+| 4 | Our plan | Rate players, score tables, seat by the score | — | — |
+| 5 | Measuring skill | 5 pipeline steps | — | — |
+| 6 | The data | Pluribus study; 14 players, 10,000 hands, 92 sessions, 65 of 91 pairs | `dataset_summary.json` | — |
+| 7 | Two graphs | Co-play and money-flow charts | `dataset_coplay_network_emerald.png`, `dataset_money_flow_emerald.png` | — |
+| 8 | Skill rating | Rank-shift chart; 0.34 vs 0.02 luck test; Pluribus | `dataset_players.csv`, `dataset_summary.json` | — |
+| 9 | Trust and groups | k-means skill groups, Girvan–Newman communities, Gogo's exposure | `dataset_players.csv`, `dataset_summary.json` | — |
+| 10 | Fairness Score | Formula; least fair vs fairest real table | `dataset_sessions.csv`, `dataset_fairness_examples_lapis.png` | — |
+| 11 | Using the score | Seat by score vs penalty | — | — |
+| 12 | The test | Bot skill traits, 4-step protocol | `config/default.toml` | — |
+| 13 | Result: 86% | Headline number | `experiment_summary.json` | — |
+| 14 | Where the money moved | Arrow chart (random → seated by score) + 3 callouts | `experiment_tier_results.csv` | — |
+| 15 | Tables and ratings | Fairness dot strips + accuracy curve with crossover | `experiment_tables.csv`, `experiment_rating_accuracy.csv` | — |
+| 16 | Limits | 3 limits, 4 next steps | `dataset_summary.json` (p = 0.42) | Add your own next steps if you like |
+| 17 | Takeaway | Three-step recipe, answer to the title, repo link | — | — |
 
 **Suggested split for 4 presenters:** problem and approach (slides 1–4), real-data analysis (5–8), solution and game theory (9–10), evaluation and wrap-up (11–16).
 
@@ -92,22 +93,22 @@ On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0
 
 **Player ratings** (sorted by PageRank skill; skill is a z-score, so 0 = average):
 
-| Player | Hands | Raw win rate (bb/100) | PageRank skill (z) | Tier | Opponents faced | Pool |
+| Player | Hands | Raw win rate (bb/100) | PageRank skill (z) | Tier | Opponents faced | Community |
 | --- | --- | --- | --- | --- | --- | --- |
 | MrBlue | 9,121 | +16.5 | +1.81 | shark | 12 | Core |
 | Eddie | 5,510 | +12.2 | +1.48 | shark | 11 | Core |
-| Budd | 2,509 | +28.7 | +0.85 | shark | 9 | Group A |
+| Budd | 2,509 | +28.7 | +0.85 | shark | 9 | Core |
 | Bill | 6,713 | −3.4 | +0.53 | regular | 13 | Core |
 | MrPink | 6,055 | −2.7 | +0.47 | regular | 9 | Core |
 | Pluribus | 10,000 | −7.1 | +0.29 | regular | 13 | Core |
 | MrBrown | 1,378 | +15.0 | +0.25 | regular | 8 | Core |
 | MrOrange | 7,512 | −12.1 | −0.22 | regular | 12 | Core |
-| ORen | 771 | +2.6 | −0.32 | regular | 6 | Group A |
-| Hattori | 1,365 | +3.4 | −0.37 | regular | 7 | Group A |
-| MrWhite | 4,483 | −7.4 | −0.68 | fish | 11 | Group B |
+| ORen | 771 | +2.6 | −0.32 | regular | 6 | Split off |
+| Hattori | 1,365 | +3.4 | −0.37 | regular | 7 | Core |
+| MrWhite | 4,483 | −7.4 | −0.68 | fish | 11 | Core |
 | Joe | 1,535 | −18.4 | −0.82 | fish | 6 | Core |
-| MrBlonde | 2,560 | −10.2 | −1.23 | fish | 8 | Group B |
-| Gogo | 488 | −57.2 | −2.05 | fish | 5 | Group A |
+| MrBlonde | 2,560 | −10.2 | −1.23 | fish | 8 | Core |
+| Gogo | 488 | −57.2 | −2.05 | fish | 5 | Split off |
 
 ![Rank by raw win rate against rank by PageRank skill](figures/dataset_rank_shift_lapis.png)
 
@@ -116,7 +117,7 @@ On 10,000 real hands, PageRank ratings were far more stable than raw win rate (0
 - **Win rate is mostly luck at this sample size.** We rated players on odd-numbered sessions and on even-numbered sessions separately. The two win-rate rankings agree at Spearman 0.02 (essentially random); the two PageRank rankings agree at 0.34.
 - **PageRank credits who you beat.** Pluribus finished at −7.1 bb/100, below 8 of the 13 humans, yet PageRank rates it above average because it won money from strong players. The original study used variance reduction and found Pluribus beat the pros.
 - **Centrality tells you how far to trust a rating.** Gogo's −57 bb/100 comes from only 488 hands against 5 opponents, so that rating is the least reliable. Bill and Pluribus faced all 13 others.
-- **Pools (Louvain on the co-play graph):** a core of 8 around Pluribus, Group A = {Budd, Gogo, Hattori, ORen}, Group B = {MrBlonde, MrWhite}. These are the players who mostly sat together.
+- **Communities (Girvan–Newman on the co-play graph, as in the lectures):** removing the highest-betweenness edge again and again splits off Gogo, then ORen, and leaves one core of 12 players. The table network is one dense group; the first players to split away are the ones who faced the fewest opponents.
 - **Table fairness on real tables ranges from 31.7 to 54.4** (mean 43.7; figure below). The least fair lineup was Bill, Budd, Eddie, Gogo, MrWhite, Pluribus; the fairest was Bill, Eddie, MrBlue, MrBrown, MrPink, Pluribus.
 
     ![The least fair and the fairest real table on one skill axis](figures/dataset_fairness_examples_lapis.png)
@@ -126,23 +127,23 @@ Source files: `var/reports/dataset_players.csv`, `dataset_sessions.csv`, `datase
 
 ## Results: bot seating experiment
 
-Seating by Fairness Score cut the weakest bots' losses by 85%, from −311 to −46 bb/100, without ever seeing true skill. Seating by true skill (the oracle) reaches 94%; the penalty alone only 16%.
+Seating by Fairness Score cut the weakest bots' losses by 86%, from −311 to −43 bb/100, without ever seeing true skill. Seating by true skill (the oracle) reaches 94%; the penalty alone only 16%.
 
 ![Each tier's win rate moving from random to PageRank seating](figures/experiment_tier_shift_lapis.png)
 
 | Policy | Sharks (bb/100) | Regulars (bb/100) | Fish (bb/100) | Fish loss cut |
 | --- | --- | --- | --- | --- |
 | Random seating | +213 ± 17 | +151 ± 18 | −311 ± 19 | — |
-| **Fairness seating (PageRank)** | +52 ± 9 | +9 ± 10 | **−46 ± 10** | **85%** |
+| **Fairness seating (PageRank)** | +49 ± 11 | +8 ± 13 | **−43 ± 12** | **86%** |
 | Fairness seating (oracle) | +12 ± 6 | +9 ± 7 | −18 ± 7 | 94% |
 | Random + unfair-table penalty | +180 ± 14 | +128 ± 15 | −262 ± 16 | 16% |
 
 ± is one standard error across sessions; 14,400 hands per policy.
 
-- **Seating does almost all the work:** PageRank seating gets 90% of the way from random seating to the perfect-knowledge oracle.
-- **Sharks pay for it:** their edge falls from +213 to +52 bb/100, and regulars drop from +151 to about break-even. That is the site's trade-off.
+- **Seating does almost all the work:** PageRank seating gets 91% of the way from random seating to the perfect-knowledge oracle.
+- **Sharks pay for it:** their edge falls from +213 to +49 bb/100, and regulars drop from +151 to about break-even. That is the site's trade-off.
 - **The penalty barely helps fish:** a 25% levy on unfair tables returns too little of each pot.
-- **Tables get fairer:** mean true Fairness Score is 41 under random seating, 68 under PageRank seating and 84 under the oracle. The site believes its tables score 81, so some players are mis-rated.
+- **Tables get fairer:** mean true Fairness Score is 41 under random seating, 69 under PageRank seating and 84 under the oracle. The site believes its tables score 81, so some players are mis-rated.
 
 ![Every table's Fairness Score under each seating policy](figures/experiment_fairness_strip_lapis.png)
 
@@ -156,10 +157,10 @@ The method is: two graphs, PageRank with one fix, a spread-based Fairness Score,
 
 **Two graphs.**
 
-- **Co-play:** undirected, players are nodes, edge weight = hands two players shared. Gives centrality (opponents faced) and Louvain pools.
+- **Co-play:** undirected, players are nodes, edge weight = hands two players shared. Gives centrality (opponents faced) and Girvan–Newman communities.
 - **Money flow:** directed loser → winner. In each hand, each loser's chips are split between that hand's winners by their share of the winnings; flows between a pair are then netted, so at most one edge joins two players.
 
-**Skill = PageRank on money flow.** Money flows toward skill, so rank collects where money goes, and beating a strong player counts more than beating a weak one. The skill score is the z-scored log of PageRank (damping 0.85).
+**Skill = PageRank on money flow.** Money flows toward skill, so rank collects where money goes, and beating a strong player counts more than beating a weak one. It runs the lectures' Scaled PageRank Update Rule (E&K ch. 14) directly, with scaling factor s = 0.85. The skill score is the z-scored log of PageRank.
 
 **The retention-loop fix.** Plain PageRank makes a node pass on all of its rank through its out-edges, however small its losses are. So each player also gets a self-loop worth what they won; now rank leaks only in proportion to losses / (losses + wins). Tested on bots with known skill (Spearman with true skill):
 
@@ -217,9 +218,9 @@ The biggest limit is that the seating result comes from bots, not real players: 
 | When is PageRank worse? | With few hands: below about 1,000 hands per player, raw win rate ranks bots better. A site would blend them or require a minimum number of hands. |
 | Why did the real held-out test find nothing? | p = 0.42: about 109 hands per session is mostly luck, and fairness barely varies because Pluribus is always seated. It is a data-size limit, not evidence against the method. |
 | Why is the penalty so weak? | At a 25% rate it returns only a slice of each pot (16% less fish loss). It works better as a deterrent against picking fish tables than as protection. |
-| Won't sharks just leave? | Their edge drops from +213 to +52 bb/100. That is the site's trade-off: less shark profit now, more recreational players who stay. We did not model churn. |
+| Won't sharks just leave? | Their edge drops from +213 to +49 bb/100. That is the site's trade-off: less shark profit now, more recreational players who stay. We did not model churn. |
 | Is the engine real poker? | Real 6-max no-limit hold'em with side pots, with one simplification: every raise reopens betting, even a short all-in. |
-| Are ratings accurate under fairness seating? | Partly: the site thinks its tables score 81 on average, but true fairness is 68. Some mis-rated players land at the wrong table. |
+| Are ratings accurate under fairness seating? | Partly: the site thinks its tables score 81 on average, but true fairness is 69. Some mis-rated players land at the wrong table. |
 
 ## How to rerun everything
 

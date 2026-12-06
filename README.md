@@ -5,7 +5,7 @@ How Do I Get Rinsed Less? Finding Fair Poker Tables with Network Analysis
 
 **Solution:** rate every player with PageRank on a who-won-money-from-whom graph, then give each table a **Fairness Score** (0–100) based on the skill spread of the people at it. Players can avoid unfair tables, and the site can seat players by skill.
 
-**Result:** in a simulation with 36 bots of known skill, seating by Fairness Score cut weak players' losses by **85%** compared with random seating, using only ratings learned from play history. Details: [docs/results.md](docs/results.md).
+**Result:** in a simulation with 36 bots of known skill, seating by Fairness Score cut weak players' losses by **86%** compared with random seating, using only ratings learned from play history. Details: [docs/results.md](docs/results.md).
 
 **Group members, start with [docs/project-guide.md](docs/project-guide.md):** what to fill in, where every file lives, a slide-by-slide map, and the full analysis and results.
 
@@ -27,7 +27,7 @@ python -m pytest          # unit tests
 1. **Load** the Pluribus hands from `poker-hand-histories.zip` with pokerkit.
 2. **Build two graphs:** who shared a table (co-play), and who lost money to whom (money flow).
 3. **Rate skill** with PageRank on the money-flow graph. Centrality (opponents faced, hands played) shows how far to trust each rating.
-4. **Cluster** players into shark / regular / fish tiers, and find pools of players who sit together.
+4. **Cluster** players into shark / regular / fish tiers, and find communities of players who sit together (Girvan–Newman).
 5. **Score tables:** Fairness = 100 × exp(−skill spread at the table).
 6. **Evaluate** with bots of known skill: random seating vs fairness-based seating vs an unfair-table penalty.
 

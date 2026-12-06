@@ -33,6 +33,8 @@ We tested this on simulated bots with known skill (Spearman correlation with tru
 | 960 | 0.32 | 0.63 | 0.65 |
 | 1,920 | 0.65 | 0.80 | 0.77 |
 
+**Update rule:** the lectures' Scaled PageRank Update Rule (E&K ch. 14), run until the values stop changing: each player passes PageRank along out-edges split by money lost (equal split in the lecture's unweighted case), a player with no out-edges keeps it, then every value is scaled by s = 0.85 and (1 − s)/n is added to each player. The retention loop is a weighted version of the lecture's own rule that a page with no out-links keeps its PageRank.
+
 **Skill score:** `skill_z` is the z-scored log of PageRank. That puts skill on a common scale, so the Fairness Score means the same thing on any dataset.
 
 **Centrality = exposure:** degree centrality (how many different opponents a player faced) and hands played tell us how much to trust a rating. A player who faced few opponents over few hands has a rating that is mostly luck.
@@ -40,7 +42,7 @@ We tested this on simulated bots with known skill (Spearman correlation with tru
 ## 4. Clustering (`network/tiers.py`)
 
 - **Skill tiers:** 1-D k-means (k = 3) on `skill_z`. Top tier = shark, bottom tier = fish, the rest = regular.
-- **Player pools:** Louvain community detection on the co-play graph finds groups of players who mostly sat together.
+- **Communities:** the Girvan–Newman method from the lectures (E&K ch. 3): remove the co-play edge of highest betweenness, recompute, and repeat until the graph splits into 3 components. Betweenness is unweighted, as in the lectures.
 
 ## 5. Fairness Score (`fairness/score.py`)
 

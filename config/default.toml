@@ -11,9 +11,12 @@ figures = "var/figures"
 hands_prefix = "data/pluribus/"
 
 [ratings]
-pagerank_damping = 0.85
+# PageRank scaling factor s from the lectures' Scaled PageRank Update Rule (E&K ch. 14).
+pagerank_scaling = 0.85
 # Number of skill tiers found by 1-D k-means (shark / regular / fish).
 tier_count = 3
+# Girvan-Newman stops once the co-play graph splits into this many communities.
+community_count = 3
 
 [fairness]
 # Fairness = 100 * exp(-table_skill_std / scale). Skill is z-scored, so scale 1.0
