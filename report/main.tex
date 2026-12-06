@@ -1,0 +1,48 @@
+% The whole report compiles from this file.
+% Each person writes in their own folder (Leon_PARTS/, YourName_PARTS/, ...).
+% To add your part: replace the \placeholder line under your section with \input{YourName_PARTS/file}.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[hidelinks]{hyperref}
+\setlist{nosep,leftmargin=*}
+
+% Grey box text for sections nobody has filled in yet. Delete the line once your part is in.
+\newcommand{\placeholder}[1]{\textcolor{gray}{[#1 goes here]}}
+
+\title{How Do I Get Rinsed Less?\\Finding Fair Poker Tables with Network Analysis}
+\author{CECS 427 Group Project\\[2pt] \small [Team member names]}
+\date{[Date]}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\placeholder{Abstract}
+\end{abstract}
+
+\section{Introduction}
+\placeholder{Introduction: motivation and problem statement}
+
+\section{Notation and Model}
+\input{Leon_PARTS/notation_model}
+
+\section{Proposed Solution}
+\placeholder{Proposed Solution: the main techniques we used}
+
+\section{Conclusion and Future Work}
+\placeholder{Conclusion and Future Work}
+
+\begin{thebibliography}{9}
+\bibitem{ek} D.~Easley and J.~Kleinberg. \emph{Networks, Crowds, and Markets: Reasoning About a Highly Connected World}. Cambridge University Press, 2010.
+\bibitem{pluribus} N.~Brown and T.~Sandholm. Superhuman AI for multiplayer poker. \emph{Science}, 365(6456):885--890, 2019.
+\bibitem{phh} Poker Hand History (PHH) dataset. Zenodo, record 10796886. \url{https://zenodo.org/records/10796886}
+\end{thebibliography}
+
+\end{document}
