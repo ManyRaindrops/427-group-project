@@ -1,0 +1,28 @@
+\documentclass{article}
+\usepackage[utf8]{inputenc}
+\usepackage{hyperref}
+
+\begin{document}
+
+\section{Limits and Future Work}
+
+While our simulations show promising results, the limited dataset and specific simulation parameters may not fully capture the complexities of real-world scenarios. Further research with larger datasets and varied conditions is necessary to validate these findings and ensure their applicability across different contexts.
+
+Specifically, our real-world dataset included only 14 real players, with Pluribus present at every table. Across the 92 real tables analyzed, a lower Fairness Score did not show a statistically significant correlation with bigger losses ($p = 0.42$), primarily due to having too few hands per table. In our simulations, we also relied on a relatively small network of 36 bots; testing on a larger network would allow us to better evaluate the robustness of our rating system.
+
+Furthermore, our bot fish lose far more than real recreational players in order to make the underlying effect easier to observe, meaning the magnitude of these results may not directly generalize to live environments. We also did not test the effect of different seating arrangements on player behavior over time, which is necessary to verify long-term engagement and retention.
+
+Altogether, these limitations suggest that while our initial findings are encouraging, further research is needed to fully understand the implications of our proposed seating and rating strategies in diverse gaming environments.
+
+Besides studying larger datasets, future work can combine win rate and PageRank into a single rating metric for new players, as well as establish a minimum number of hands before seating players by score. We can also scale to larger networks of real players and explore integrating machine learning techniques to predict player behavior and optimize seating arrangements dynamically.
+
+These improvements would allow us to evaluate whether fairer tables actually keep players around longer and increase their likelihood of returning to the site. Finally, investigating personalized seating recommendations based on individual player profiles and preferences could further enhance the gaming experience and foster a more engaged player community.
+
+\section{Conclusions}
+
+Our study demonstrates that rating players by who they beat, scoring tables by skill spread, and seating by that score can create a much fairer poker ecosystem. By seating tables according to a Fairness Score, recreational players (``fish'') can play on more even footing rather than being targeted in open-seating games. In our simulations, seating by score reduced fish losses by 86\% compared to standard seating arrangements, showing strong potential to keep recreational players in the game longer and improve overall player satisfaction.
+
+All code, data, and documentation for this project are available at \url{https://github.com/ManyRaindrops/427-group-project}.
+
+\end{document}
+```[cite: 1, 2]
