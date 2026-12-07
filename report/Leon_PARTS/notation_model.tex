@@ -1,2 +1,67 @@
-% Leon: Notation and Model. Body only: no \section heading, main.tex already has it.
-\placeholder{Notation and Model (Leon)}
+﻿% Leon: Notation and Model. Body only, main.tex already has the \section heading.
+{\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.6em}
+\setlength{\abovedisplayskip}{12pt}
+\setlength{\belowdisplayskip}{12pt}
+
+Symbols follow the lectures (Easley \& Kleinberg ch.~14 for PageRank, ch.~6 for games).
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+Symbol & Meaning \\
+\midrule
+$n$ & number of players \\
+$n_h(i)$ & big blinds player $i$ won in hand $h$ (negative means lost) \\
+$W_h$ & the winners of hand $h$ \\
+$w_m(i,j)$ & money graph edge, net big blinds $i$ lost to $j$ \\
+$r_i$ & PageRank of player $i$ \\
+$s$ & PageRank scaling factor, $0.85$ \\
+$z_i$ & skill score, $\log r_i$ standardized (mean 0, sd 1) \\
+$\sigma_T$ & standard deviation of $z_i$ at table $T$ \\
+$F(T)$ & Fairness Score, 0 to 100 \\
+$\lambda(T)$ & share of profit winners give back at table $T$ \\
+$\rho$ & penalty rate, $0.25$ \\
+\bottomrule
+\end{tabular}
+
+\bigskip
+\textbf{Graphs.} Co-play graph: two players share an edge if they played at the same table, weighted by how many hands they played together. Money graph: an edge points from a loser to a player they lost money to. In each hand, every loss is split across the winners $W_h$ by each winner's share of the winnings. Summing over hands gives $g(i,j)$, what $i$ paid $j$. Then the two directions are netted, so each pair keeps at most one edge.
+\[
+g(i,j) = \sum_h -n_h(i)\,\frac{n_h(j)}{\sum_{k \in W_h} n_h(k)}, \qquad
+w_m(i,j) = \max\bigl(0,\; g(i,j) - g(j,i)\bigr)
+\]
+
+\medskip
+\textbf{Skill: PageRank on the money graph.} Every player holds some PageRank, starting at $1/n$ each. A player's out-links are the players they lost money to, so losing to someone counts as a vote that they are good. In the lecture, a page splits its PageRank equally between its links. We split it by money lost instead. Each round we apply the lecture's scaled update rule until the values stop changing.
+\[
+r_j \leftarrow s \sum_i \frac{w_m(i,j)}{\sum_k w_m(i,k)}\, r_i + \frac{1-s}{n}
+\]
+
+In the lecture, a page with no out-links keeps its PageRank. We extend this by giving every player a self-loop worth what they won, $w_m(i,i) = \sum_k w_m(k,i)$. A player then passes on only $\text{losses}/(\text{losses}+\text{wins})$ of their PageRank. Without it, a big winner who lost once would hand all their PageRank to that one opponent. On bots with known skill, this raised the rank correlation between PageRank and true skill from 0.32 to 0.63 at about 1,000 hands.
+
+The skill score $z_i$ is the standardized log PageRank. The log stops a few big winners from stretching the scale.
+
+\medskip
+\textbf{Trust and groups (ch.~3).} Degree centrality in the co-play graph is the number of distinct opponents a player faced, which tells us how much to trust their rating. Gogo faced the fewest (5 of 13, over 488 hands), so Gogo's rating is the least reliable.
+
+Girvan-Newman keeps removing the edge with the highest betweenness. We used it to check whether players form separate groups whose ratings cannot be compared. It leaves one connected core of 12 players. Only Gogo and ORen split off.
+
+\medskip
+\textbf{Fairness Score.} $\sigma_T$ is the standard deviation of skill scores at a table, meaning how far players sit from the table's average skill. A wider spread means a more unfair table and a lower score, because a player's expected loss grows the further they sit below the table average.
+\[
+F(T) = 100\, e^{-\sigma_T}, \qquad
+\sigma_T = \sqrt{\tfrac{1}{|T|} \textstyle\sum_{i \in T} \left(z_i - \bar z_T\right)^2}
+\]
+
+Equal skill ($\sigma_T = 0$) scores 100. A table as spread out as the whole pool ($\sigma_T = 1$) scores 37. The 92 real tables scored 31.7 to 54.4.
+
+\medskip
+\textbf{Table selection as a game (ch.~6).} Players choose a table. A shark's best response is a table with fish. Fish want an even table, but per the lecture, games assume every player knows all payoffs, and fish don't. Skill is invisible at the table, and win rates over a few thousand hands are mostly luck (rankings from odd and even sessions agree at only 0.02). So the outcome relies on the site, which sees every hand, using one of two methods.
+\begin{itemize}[topsep=0.4em,itemsep=0.4em]
+  \item \textbf{Seat by score.} Sort players by skill score and fill tables of six in order, so each table holds players of similar skill.
+  \item \textbf{Penalty.} Nobody moves. On each hand, winners give a share $\lambda(T) = \rho\,(1 - F(T)/100)$ of their profit back to that hand's losers. A fair table pays nothing.
+\end{itemize}
+
+\medskip
+\textbf{Assumptions.} The site sees only who won money from whom, never true skill. Skill stays fixed over the rating period. Tables seat six, and every hand starts at 100 big blinds.
+\par}
