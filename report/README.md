@@ -6,7 +6,7 @@ Our written report: 4 pages max. `main.tex` builds the whole thing. Each person 
 
 | Section | What goes in it | Who |
 | --- | --- | --- |
-| Abstract | A short summary of the report | |
+| Abstract | A short summary of the report | Samuel |
 | Introduction | Motivation and problem statement | |
 | Notation and Model | The notation, and how we model the problem with course concepts | Leon |
 | Proposed Solution | The main techniques we used | |
