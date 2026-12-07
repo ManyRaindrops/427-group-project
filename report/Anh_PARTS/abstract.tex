@@ -1,0 +1,12 @@
+Online poker players cannot see who at a table plays well, so strong players (sharks) seek
+out tables of weak, casual players (fish), and a casual player can lose heavily just
+because of where they sat. We ask whether play history alone, meaning only who won chips
+from whom, can tell a poker site which tables are fair. We turn hands into a directed
+money graph, rate each player with PageRank so that beating strong opponents counts for
+more, and score each six-player table by the spread of its ratings,
+$F = 100\exp(-\sigma)$. In a simulated site with 36 bots whose true skill is hidden from
+the site, seating players by this score cuts the fish's losses by 86\% (from 311 to 43
+big blinds per 100 hands), close to the 94\% achieved by seating on true skill, while a
+pot-sharing penalty at unfair tables helps far less (16\%). On 10,000 real hands from the
+Pluribus study, PageRank ratings were steadier than win rate, but too few hands per table
+were available to link table scores to real losses.
