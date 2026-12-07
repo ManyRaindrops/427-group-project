@@ -1,0 +1,12 @@
+% John Marquez: what the seating results mean. Body only.
+
+\subsection{What the Seating Results Mean}
+The site's goal can be stated in three steps: look at match history (who won chips from
+whom), give every player a skill rating from that history, and score each table by how
+evenly matched its players are, then seat players so weaker ones do not get rinsed.
+Seating by PageRank score does this well: the average table Fairness Score rises from 41
+under random seats to 69. It still falls short of the 84 reached by seating on true skill,
+because some bots are rated wrongly. Ratings need enough hands first: with few hands, raw
+win rate orders players better, and PageRank only pulls ahead after about 1,300 hands per
+player. A real poker site should therefore wait until a player has enough history before
+seating them by rating.
