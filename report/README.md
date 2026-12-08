@@ -6,11 +6,11 @@ Our written report: 4 pages max. `main.tex` builds the whole thing. Each person 
 
 | Section | What goes in it | Who |
 | --- | --- | --- |
-| Abstract | A short summary of the report | |
+| Abstract | A short summary of the report | Anh |
 | Introduction | Motivation and problem statement | Samuel |
 | Notation and Model | The notation, and how we model the problem with course concepts | Leon |
-| Proposed Solution | The main techniques we used | |
-| Conclusion and Future Work | What we found and where it could go next | |
+| Proposed Solution | The main techniques we used | Ryan; John (What the Seating Results Mean) |
+| Conclusion and Future Work | What we found and where it could go next | Bertrand |
 
 Put your name in the Who column when you take a section.
 
